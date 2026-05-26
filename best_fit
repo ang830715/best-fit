@@ -1,0 +1,90 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Data
+# x = lg(L / cm)
+# y = lg(T / 10^-5 s)
+x = np.array([1.732, 1.845, 1.934, 2.0334, 2.1461, 2.2237])
+y = np.array([1.38, 1.51, 1.59, 1.69, 1.81, 1.87])
+y_err = np.array([0.02, 0.01, 0.01, 0.02, 0.01, 0.01])
+
+# -------------------------
+# Step 1: Find slope range
+# -------------------------
+m_min = -np.inf
+m_max = np.inf
+
+for i in range(len(x)):
+    for j in range(i + 1, len(x)):
+        yi_low, yi_high = y[i] - y_err[i], y[i] + y_err[i]
+        yj_low, yj_high = y[j] - y_err[j], y[j] + y_err[j]
+        
+        dx = x[j] - x[i]
+        
+        m1 = (yj_low - yi_high) / dx
+        m2 = (yj_high - yi_low) / dx
+        
+        local_min = min(m1, m2)
+        local_max = max(m1, m2)
+        
+        m_min = max(m_min, local_min)
+        m_max = min(m_max, local_max)
+
+# -------------------------
+# Step 2: Find intercepts
+# -------------------------
+def find_c_range(m):
+    c_min = -np.inf
+    c_max = np.inf
+    
+    for i in range(len(x)):
+        c1 = (y[i] - y_err[i]) - m * x[i]
+        c2 = (y[i] + y_err[i]) - m * x[i]
+        
+        c_min = max(c_min, min(c1, c2))
+        c_max = min(c_max, max(c1, c2))
+    
+    return c_min, c_max
+
+c_min_for_mmax, c_max_for_mmax = find_c_range(m_max)
+c_min_for_mmin, c_max_for_mmin = find_c_range(m_min)
+
+# Choose valid intercepts (any value in range works)
+c_max_line = (c_min_for_mmax + c_max_for_mmax) / 2
+c_min_line = (c_min_for_mmin + c_max_for_mmin) / 2
+
+# -------------------------
+# Step 3: Best-fit line
+# -------------------------
+best_coeffs = np.polyfit(x, y, 1)
+best_line = np.poly1d(best_coeffs)
+best_gradient = best_coeffs[0]
+best_intercept = best_coeffs[1]
+print(f"Best-fit gradient = {best_gradient:.3f}")
+print(f"Best-fit y-intercept = {best_intercept:.3f}")
+print(f"Max-gradient line y-intercept = {c_max_line:.3f}")
+print(f"Min-gradient line y-intercept = {c_min_line:.3f}")
+
+# -------------------------
+# Step 4: Plot everything
+# -------------------------
+x_smooth = np.linspace(min(x), max(x), 100)
+
+plt.errorbar(x, y, yerr=y_err, fmt='o', capsize=5, label="Data")
+
+plt.plot(x_smooth, best_line(x_smooth),
+         label=f"Best fit: m = {best_gradient:.3f}, c = {best_intercept:.3f}")
+
+plt.plot(x_smooth, m_max * x_smooth + c_max_line,
+         '--', label=f"Max gradient: m = {m_max:.3f}, c = {c_max_line:.3f}")
+
+plt.plot(x_smooth, m_min * x_smooth + c_min_line,
+         '--', label=f"Min gradient: m = {m_min:.3f}, c = {c_min_line:.3f}")
+
+plt.xlabel("lg(L / cm)")
+plt.ylabel("lg(T / 10^-5 s)")
+plt.title("Best Fit and Worst Acceptable Lines (Fully Automatic)")
+plt.legend()
+plt.grid()
+
+plt.show()
