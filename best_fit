@@ -30,6 +30,9 @@ for i in range(len(x)):
         m_min = max(m_min, local_min)
         m_max = min(m_max, local_max)
 
+if m_min > m_max:
+    raise ValueError("No straight line can pass through all y-error bars.")
+
 # -------------------------
 # Step 2: Find intercepts
 # -------------------------
